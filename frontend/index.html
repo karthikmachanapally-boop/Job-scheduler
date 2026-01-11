@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Job Scheduler</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      padding: 20px;
+    }
+    h2 {
+      text-align: center;
+    }
+    .container {
+      max-width: 700px;
+      margin: auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+    }
+    input, button {
+      padding: 10px;
+      margin: 5px 0;
+      width: 100%;
+    }
+    .job {
+      border: 1px solid #ccc;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 5px;
+    }
+    .completed {
+      background: #d4edda;
+    }
+    .running {
+      background: #fff3cd;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Job Scheduler</h2>
+
+  <div class="container">
+
+    <!-- CREATE JOB -->
+    <h3>Create New Job</h3>
+    <input type="text" id="taskName" placeholder="Task Name">
+    <input type="text" id="priority" placeholder="Priority (High / Low)">
+    <button onclick="createJob()">Create Job</button>
+
+    <hr>
+
+    <!-- JOB LIST -->
+    <h3>All Jobs</h3>
+    <button onclick="loadJobs()">Load Jobs</button>
+    <div id="jobs"></div>
+
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:5000";
+
+    // CREATE JOB
+    function createJob() {
+      const taskName = document.getElementById("taskName").value;
+      const priority = document.getElementById("priority").value;
+
+      fetch(API_URL + "/jobs", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          taskName: taskName,
+          priority: priority,
+          payload: { info: "created from frontend" }
+        })
+      })
+      .then(res => res.json())
+      .then(() => {
+        document.getElementById("taskName").value = "";
+        document.getElementById("priority").value = "";
+        loadJobs();
+      });
+    }
+
+    // LOAD JOBS
+    function loadJobs() {
+      fetch(API_URL + "/jobs")
+        .then(res => res.json())
+        .then(jobs => {
+          const jobsDiv = document.getElementById("jobs");
+          jobsDiv.innerHTML = "";
+
+          jobs.forEach(job => {
+            const div = document.createElement("div");
+            div.className = "job " + job.status;
+
+            div.innerHTML = `
+              <strong>ID:</strong> ${job.id}<br>
+              <strong>Task:</strong> ${job.taskName}<br>
+              <strong>Priority:</strong> ${job.priority}<br>
+              <strong>Status:</strong> ${job.status}<br>
+              <button onclick="runJob(${job.id})">Run Job</button>
+            `;
+
+            jobsDiv.appendChild(div);
+          });
+        });
+    }
+
+    // RUN JOB
+    function runJob(id) {
+      fetch(API_URL + "/run-job/" + id, {
+        method: "POST"
+      })
+      .then(() => {
+        alert("Job started");
+        loadJobs();
+      });
+    }
+
+    // AUTO LOAD JOBS ON PAGE LOAD
+    loadJobs();
+  </script>
+
+</body>
+</html>
